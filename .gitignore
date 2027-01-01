@@ -1,0 +1,55 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+.vllm_venv/
+venv/
+env/
+
+# Secrets & environment variables
+.env
+.env.*
+*.pem
+*.key
+
+# Model weights, datasets & large binary artifacts (root-anchored so src/sherlock/data and scripts/data are tracked)
+/checkpoints/
+/data/
+/assets/
+*.pt
+*.pth
+*.safetensors
+*.onnx
+*.bin
+*.ckpt
+*.model
+*.task
+
+# Videos, audio & raw evaluation reports
+*.mp4
+*.webm
+*.mkv
+*.avi
+*.wav
+*.mp3
+*.flac
+outputs/*.json
+outputs/*red_team*
+outputs/*eval*.json
+!outputs/sherlock_omni_benchmark_table.png
+
+# Internal notes & OS clutter
+PROJECT_STATE.md
+*.log
+.DS_Store
+Thumbs.db
