@@ -3,47 +3,43 @@
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
-# Full 7-channel head layout for Stage-2 multimodal model checkpoints.
 THREAT_CHANNELS: List[str] = [
     "face_swap",              # 0: Real-time face-swap / identity replacement (InSwapper, FaceFusion, Deep-Live-Cam)
     "face_reenact_lipsync",   # 1: Portrait puppetry / avatar / diffusion lip-sync (LivePortrait, MuseTalk, LatentSync, HeyGen)
     "voice_clone_vc",         # 2: Zero-shot TTS / real-time voice conversion (Chatterbox, F5-TTS, Seed-VC, RVC, ElevenLabs)
-    "av_proxy_desync",        # 3: Proxy speaker / off-camera voice swap / lip-mouthing / AV pipeline desync
-    "ai_copilot_reading",     # 4: Auxiliary oculomotor/prosody head
-    "earpiece_whisper_assist",# 5: Auxiliary acoustic shadowing head
-    "screen_share_anomaly",   # 6: Auxiliary screen-feed anomaly head
+    "av_proxy_desync",        # 3: Proxy candidate / off-camera speaker / lip-syncing human / AV pipeline lag
+    "ai_copilot_reading",     # 4: Hidden overlay / second-screen AI reading (horizontal saccade staircases, latency, flat prosody)
+    "earpiece_whisper_assist",# 5: Off-camera coaching / earpiece shadowing / whisper bleed / chunked repetition
+    "screen_share_anomaly",   # 6: Screen-share anomalies (burst code injection, zero-backtrack paste, frozen/looped feed)
 ]
 
 NUM_THREAT_CHANNELS: int = len(THREAT_CHANNELS)
 THREAT_TO_IDX: Dict[str, int] = {name: i for i, name in enumerate(THREAT_CHANNELS)}
 
-# Active deepfake report channels (Video + Audio + Cross-Modal A/V Sync)
-DEEPFAKE_CHANNELS: List[str] = [
-    "face_swap",
-    "face_reenact_lipsync",
-    "voice_clone_vc",
-    "av_proxy_desync",
-]
-REPORT_THREAT_CHANNELS: List[str] = list(DEEPFAKE_CHANNELS)
+# Full report channels: Engine 1's 7 trained neural channels + Engine 2's dedicated off-screen/coach/device channel
+# (kept strictly separate from ai_copilot_reading so lateral glances / phone lookups are never mislabeled as screen reading!)
+REPORT_THREAT_CHANNELS: List[str] = list(THREAT_CHANNELS) + ["off_screen_assistance"]
 
 THREAT_DESCRIPTIONS: Dict[str, str] = {
-    "face_swap": "Facial identity replacement / face-swap artifacts in visual subspace, inner-vs-outer boundary SRM/FFT & world-model dynamics.",
-    "face_reenact_lipsync": "Synthetic portrait driving, avatar puppetry, diffusion video generation, or audio-driven lip inpainting.",
+    "face_swap": "Real-time facial identity replacement / face-swap artifacts in visual subspace & world-model dynamics.",
+    "face_reenact_lipsync": "Synthetic portrait driving, avatar puppetry, or audio-driven lip inpainting.",
     "voice_clone_vc": "Neural TTS voice cloning or real-time voice conversion spectral/phase anomalies.",
-    "av_proxy_desync": "Audio-visual phoneme-viseme desynchronization, proxy speaker voice switch, or lip-mouthing lag.",
-    "ai_copilot_reading": "Auxiliary oculomotor/prosody channel.",
-    "earpiece_whisper_assist": "Auxiliary acoustic shadowing channel.",
-    "screen_share_anomaly": "Auxiliary screen-feed channel.",
+    "av_proxy_desync": "Audio-visual phoneme-viseme desynchronization, proxy speaker, or lip-mouthing lag.",
+    "ai_copilot_reading": "Active or silent screen text reading (horizontal line-scanning, rigid text-box lock, sight-reading disfluencies).",
+    "off_screen_assistance": "Off-camera lateral glances, side-screen/second-device checks, phone-in-lap lookup, or off-camera helper consultation.",
+    "earpiece_whisper_assist": "Secondary off-camera earpiece shadowing, whisper bleed, or chunked audio-repetition prosody.",
+    "screen_share_anomaly": "Suspicious screen-share burst code injection, copy-paste, or feed manipulation.",
 }
 
+# Grouping for fine-grained evaluation & interpretability
 MEDIA_DEEPFAKE_INDICES: List[int] = [0, 1, 2]
-CROSS_MODAL_PROXY_INDICES: List[int] = [3]
+CROSS_MODAL_PROXY_INDICES: List[int] = [3, 5]
 BEHAVIORAL_CHEATING_INDICES: List[int] = [4, 6]
 
 
 @dataclass
 class WindowForensicResult:
-    """Per-window video/audio deepfake detection output emitted by SherlockEngine."""
+    """Per-window forensic output emitted by SherlockEngine."""
 
     start_sec: float
     end_sec: float
@@ -60,7 +56,7 @@ class WindowForensicResult:
 
 @dataclass
 class InterviewIntegrityReport:
-    """Full-media evidence-backed video & audio deepfake forensic report."""
+    """Full-session evidence-backed integrity report."""
 
     video_path: str
     duration_sec: float

@@ -33,9 +33,7 @@ class EffortSVDLinear(nn.Module):
         self.out_features = base_linear.out_features
 
         with torch.no_grad():
-            orig_device = base_linear.weight.device
-            svd_device = torch.device("cuda") if (orig_device.type == "cpu" and torch.cuda.is_available()) else orig_device
-            weight = base_linear.weight.detach().to(device=svd_device, dtype=torch.float32)
+            weight = base_linear.weight.detach().float()
             U, S, Vh = torch.linalg.svd(weight, full_matrices=False)
             full_rank = S.shape[0]
             res_rank = max(1, min(residual_rank, full_rank - 1))
@@ -45,16 +43,14 @@ class EffortSVDLinear(nn.Module):
             U_sem = U[:, :sem_rank].contiguous()
             S_sem = S[:sem_rank].contiguous()
             Vh_sem = Vh[:sem_rank, :].contiguous()
-            W_sem = ((U_sem * S_sem.unsqueeze(0)) @ Vh_sem).to(orig_device)
-            U_sem = U_sem.to(orig_device)
-            Vh_sem = Vh_sem.to(orig_device)
+            W_sem = (U_sem * S_sem.unsqueeze(0)) @ Vh_sem
 
             # Trainable orthogonal forensic residual subspace (initialized from tail singular components)
-            U_res = U[:, sem_rank:].contiguous().to(orig_device)
-            S_res = (S[sem_rank:] * init_scale).contiguous().to(orig_device)
-            Vh_res = Vh[sem_rank:, :].contiguous().to(orig_device)
+            U_res = U[:, sem_rank:].contiguous()
+            S_res = (S[sem_rank:] * init_scale).contiguous()
+            Vh_res = Vh[sem_rank:, :].contiguous()
 
-            orig_norm = torch.linalg.norm(weight, ord="fro").to(orig_device)
+            orig_norm = torch.linalg.norm(weight, ord="fro")
 
         self.sem_rank = sem_rank
         self.res_rank = res_rank

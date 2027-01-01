@@ -1,83 +1,39 @@
-# Sherlock-Omni — Multimodal Video, Audio & Image Deepfake Detection Engine
+# Sherlock-Omni X v2.5 — Live Interview Forensic & Anti-Cheating Engine
 
-Production forensic engine for detecting synthetic visual manipulation, audio deepfakes, and audio-visual desynchronization across live calls, recorded videos, standalone audio, and images. Runs on a single 16 GB+ NVIDIA GPU (~10–12 GiB VRAM).
+Production multimodal deepfake & behavioral cheating detection engine for live video interviews.
 
-## Detection Capabilities
+## Quick 1-Command Deploy (Any GPU Machine)
 
-| Channel | Modality | Threats Covered | Core Components |
-|---|---|---|---|
-| **Face Swap** (`face_swap`) | Video / Image | Real-time & offline identity replacement (InSwapper, FaceFusion, Deep-Live-Cam, UniFace, SimSwap, BlendFace, E4S, FSGAN) | **Sherlock-Visual-X v2** (384×384 DINOv3-L/16 + Effort-SVD + Dual-Zone SRM/FFT) + **SherlockOmni** |
-| **Lip-Sync / Avatar / Video-DiT** (`face_reenact_lipsync`) | Video / Image | Portrait puppetry, talking avatars, diffusion lip-sync, video-DiT synthesis, virtual-camera replay loops (LivePortrait, HeyGen, MuseTalk, LatentSync, Kling, Veo, Sora, Wan2, InfiniteTalk) | **Sherlock-Visual-X v2** + **V-JEPA 2** temporal continuity + **SherlockOmni** |
-| **Voice Clone / TTS / VC** (`voice_clone_vc`) | Audio / Video | Zero-shot TTS, neural voice cloning, real-time voice conversion & neural audio codecs (ElevenLabs, F5-TTS, Chatterbox, Seed-VC, RVC, ASVspoof5, CodecFake) | **Wav2Vec2-XLS-R-300M + Nes2Net** + **LR-ASD** active-speech gating |
-| **Proxy Speaker / A/V Desync** (`av_proxy_desync`) | Video + Audio | Lip-mouthing, dubbed/swapped speakers, off-camera proxy voice & live VC pipeline latency | **InfoNCE AV-Sync** + **WavLM-SV** cohort-centered speaker verification |
-
-## System Architecture
-
-1. **Perceptual Frontends (`src/sherlock/engine/neural_frontends.py`)**
-   - **SCRFD (5-point detector):** Tracks faces and extracts frontal 1.45× 384×384 crops including face-to-background blending boundaries.
-   - **LR-ASD (25 Hz active speaker detector):** Separates active on-camera speech from silence or off-camera voices before audio spoofing and speaker verification.
-2. **Spatial, Acoustic & Temporal Encoders (`src/sherlock/models/`)**
-   - **Visual Specialist (`visual_specialist_v2.py`):** DINOv3-ViT-L/16 adapted with orthogonal **Effort-SVD** (`effort_svd.py`) plus dual-zone inner-vs-outer **SRM/FFT** frequency contrast and three disentangled heads (`is_fake`, `face_swap`, `reenact`).
-   - **Audio Specialist (`audio_stream.py`):** Multi-layer **Wav2Vec2-XLS-R-300M** with **Nes2Net** multi-scale temporal aggregation for codec-robust voice spoof detection.
-   - **World-Model & Kinematics (`vjepa_extractor.py`, `kinematics.py`, `av_sync.py`):** **V-JEPA 2** temporal continuity residuals, 25 Hz 3D facial kinematics + prosody, and **InfoNCE** phoneme-viseme alignment.
-3. **Multimodal Fusion & Person-Relative Calibration (`sherlock_omni.py`, `inference.py`)**
-   - Fuses visual, audio, kinematics, and A/V sync embeddings over 4-second windows with a cross-modal Transformer and person-relative baseline contrast (comparing later windows against the subject's own clean intro baseline to handle diverse cameras, lighting, and microphones).
-   - Applies calibrated operating thresholds and temporal persistence checks to maintain low false-positive rates on real WebRTC/webcam streams.
-
-## Quick Inference (CLI)
-
-```bash
-export SHERLOCK_ROOT=/workspace/sherlock_god
-
-# Video + Audio analysis
-PYTHONPATH=src python scripts/inference/detect_deepfake.py --input sample.mp4
-
-# Standalone Audio analysis
-PYTHONPATH=src python scripts/inference/detect_deepfake.py --input voice.wav
-
-# Standalone Image analysis
-PYTHONPATH=src python scripts/inference/detect_deepfake.py --input portrait.jpg
-
-# Batch folder with JSON report
-PYTHONPATH=src python scripts/inference/detect_deepfake.py --input ./media_dir --out_json report.json
-```
-
-## REST API & Forensic Workbench
-
-```bash
-PYTHONPATH=src SHERLOCK_ROOT=/workspace/sherlock_god python -m sherlock.engine.server --host 0.0.0.0 --port 8081
-```
-
-| Endpoint | Method | Purpose |
-|---|---|---|
-| `/` | `GET` | Interactive Forensic Workbench UI (Video / Audio / Image upload & run history) |
-| `/health` | `GET` | Service & model readiness status |
-| `/api/analyze` | `POST` | Full video + audio deepfake analysis (`video` upload field) |
-| `/api/analyze-audio` | `POST` | Standalone audio deepfake analysis (`audio` upload field) |
-| `/api/analyze-image` | `POST` | Standalone portrait image analysis (`image` upload field) |
-| `/api/history` | `GET` | List saved forensic runs |
-
-## Training, Calibration & Evaluation
-
-```text
-scripts/
-├── data/        # Visual, audio, frontier expansion & multimodal dataset builders
-├── training/    # Real-world fine-tuning & zero-leakage threshold calibration
-├── eval/        # Per-generator zero-shot evaluation
-├── inference/   # CLI runner for video, audio & image detection
-└── deploy/      # 1-command GPU deployment script
-```
-
-- **Stage 0A (Visual Specialist v2):** `python -m sherlock.training.train_visual_specialist_v2`
-- **Stage 0B (Audio Specialist):** `python -m sherlock.training.train_audio_specialist`
-- **Stage 1 (A/V Sync SSL):** `python -m sherlock.training.stage1_ssl`
-- **Stage 2 (Multimodal Fusion):** `python -m sherlock.training.train_sherlock_omni` → `scripts/training/finetune_realworld.py`
-- **Calibration & Zero-Shot Eval:** `scripts/training/calibrate_visual_v2.py` and `scripts/eval/eval_zeroshot_visual_v2.py`
-
-## Deployment
+Requires an NVIDIA GPU with >= 80 GB VRAM (RTX PRO 6000 / H100 / H200 / B200 / B300), Python 3.12, and `ffmpeg`:
 
 ```bash
 export HF_TOKEN="hf_..."
-export HF_REPO_ID="your-org/sherlock-omni-weights"
-bash scripts/deploy/deploy_anywhere.sh
+curl -sSL -H "Authorization: Bearer $HF_TOKEN" \
+  https://huggingface.co/Vidushee/sherlock-omni-private/resolve/main/scripts/deploy_anywhere.sh \
+  -o deploy_anywhere.sh
+bash deploy_anywhere.sh
 ```
+
+The server comes up on `http://0.0.0.0:8081` (`GET /health`, `POST /api/analyze`, `GET /api/history`, and live Web UI).
+
+## Included Weights & Assets
+
+| Path | Role |
+|---|---|
+| `checkpoints/visual_specialist_v2/best_visual_specialist_v2.pt` | **Sherlock-Visual-X v2** (384×384 DINOv3-ViT-L/16 + Effort-SVD r=32 + Dual-Zone Inner-vs-Outer SRM/FFT + 3 disentangled heads, trained on 35+ families through Dec 2026) |
+| `checkpoints/sherlock_omni_v2_realworld/best_sherlock_omni.pt` | **Engine 1 Multimodal Fusion** (Visual + Audio + Kinematics + V-JEPA 2 + A/V Sync + Person-Relative Baseline Contrast) |
+| `checkpoints/audio_specialist_xlsr/best_audio_specialist.pt` | **Stage-0 XLS-R Audio Deepfake Guard** (Wav2Vec2-XLS-R-300M) |
+| `checkpoints/lr_asd/finetuning_TalkSet.model` | **IJCV-2025 LR-ASD** (25 Hz neural audio-visual active speaker detector) |
+| `checkpoints/face_landmarker.task` | **MediaPipe Face Landmarker** (18-dim facial kinematics) |
+| `checkpoints/wavlm_sv_cohort_mean.pt` | **VoxCeleb WavLM-SV** cohort centering vector for speaker verification |
+| `assets/interviewer_audio/`, `assets/interviewer_video/` | Realistic AI interviewer voice & video assets for live demo interviews |
+
+## Auto-Downloaded HuggingFace Base Models (Downloaded Automatically on First Boot)
+
+- `nvidia/Qwen4-35B-A3B-NVFP4` (served via vLLM on `127.0.0.1:8000`)
+- `nvidia/parakeet-tdt-0.6b-v3` (ASR word timestamps)
+- `UniGaze/UniGaze-models` (`unigaze_l16_joint.safetensors`)
+- `timm` `vit_large_patch16_dinov3.lvd1689m`
+- `facebook/vjepa2-vitl-fpc64-256`
+- `facebook/wav2vec2-xls-r-300m` & `microsoft/wavlm-base-plus-sv`
+- InsightFace `buffalo_l` (SCRFD 5-point detector)

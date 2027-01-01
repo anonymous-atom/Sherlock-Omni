@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "sherlock-omni"
 version = "2.5.0"
-description = "Sherlock-Omni — Multimodal Video, Audio & Image Deepfake Detection Engine"
+description = "Sherlock-Omni X — Multimodal Live Interview Forensic & Anti-Cheating Engine"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -18,19 +18,19 @@ dependencies = [
     "safetensors>=0.4.5",
     "insightface>=0.7.3",
     "onnxruntime-gpu>=1.19.0",
+    "onnx-asr>=0.5.0",
     "mediapipe>=0.10.14",
     "opencv-python-headless>=4.10.0",
     "librosa>=0.10.2",
     "soundfile>=0.12.1",
     "scipy>=1.13.0",
     "scikit-learn>=1.5.0",
-    "python_speech_features>=0.6",
-    "av>=12.0.0",
     "numpy>=1.26.0",
     "Pillow>=10.4.0",
     "fastapi>=0.115.0",
     "uvicorn[standard]>=0.30.0",
     "python-multipart>=0.0.12",
+    "httpx>=0.27.0",
 ]
 
 [tool.setuptools.packages.find]
