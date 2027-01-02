@@ -5,21 +5,14 @@
 # Prerequisites:
 #   - NVIDIA GPU with >= 16 GB VRAM (RTX 3090/4090 / L4 / A10G / A100 / H100 / PRO 6000)
 #   - Python 3.11+, ffmpeg, git
-#   - HF_TOKEN and HF_REPO_ID exported in environment with read access to your weights repo
 #
 # Usage:
-#   export HF_TOKEN="hf_..."
-#   export HF_REPO_ID="your-org/sherlock-omni-weights"
-#   export WORK_DIR="/workspace/sherlock_god"   # optional, defaults to /workspace/sherlock_god
 #   bash scripts/deploy/deploy_anywhere.sh
 # ==============================================================================
 set -euo pipefail
 
-if [ -z "${HF_TOKEN:-}" ] || [ -z "${HF_REPO_ID:-}" ]; then
-  echo "ERROR: Please export HF_TOKEN and HF_REPO_ID (your HuggingFace weights repository) first!"
-  exit 1
-fi
-
+HF_REPO_ID="${HF_REPO_ID:-Vidushee/sherlock-omni-private}"
+HF_TOKEN="${HF_TOKEN:-}"
 WORK_DIR="${WORK_DIR:-/workspace/sherlock_god}"
 HF_HOME="${HF_HOME:-/workspace/.hf_home}"
 ENGINE_VENV="${ENGINE_VENV:-/venv/main}"
@@ -39,7 +32,7 @@ snapshot_download(
     repo_id=os.environ["HF_REPO_ID"],
     repo_type="model",
     local_dir=os.environ["WORK_DIR"],
-    token=os.environ["HF_TOKEN"],
+    token=os.environ.get("HF_TOKEN") or None,
     allow_patterns=[
         "checkpoints/visual_specialist_v2/*",
         "checkpoints/audio_specialist_xlsr/*",

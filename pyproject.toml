@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sherlock-omni"
-version = "2.5.0"
+version = "2.0.0"
 description = "Sherlock-Omni — Multimodal Video, Audio & Image Deepfake Detection Engine"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -33,5 +33,11 @@ dependencies = [
     "python-multipart>=0.0.12",
 ]
 
+[project.scripts]
+sherlock-detect = "sherlock.cli:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"sherlock.engine" = ["static/*"]

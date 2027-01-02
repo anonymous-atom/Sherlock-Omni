@@ -12,7 +12,6 @@ dist/
 
 # Virtual environments
 .venv/
-.vllm_venv/
 venv/
 env/
 
@@ -22,10 +21,11 @@ env/
 *.pem
 *.key
 
-# Model weights, datasets & large binary artifacts (root-anchored so src/sherlock/data and scripts/data are tracked)
+# Model weights, datasets & media artifacts
 /checkpoints/
 /data/
 /assets/
+/outputs/
 *.pt
 *.pth
 *.safetensors
@@ -34,22 +34,16 @@ env/
 *.ckpt
 *.model
 *.task
-
-# Videos, audio & raw evaluation reports
 *.mp4
+!.github/assets/Sherlock-Omni-v2.mp4
 *.webm
 *.mkv
 *.avi
 *.wav
 *.mp3
 *.flac
-outputs/*.json
-outputs/*red_team*
-outputs/*eval*.json
-!outputs/sherlock_omni_benchmark_table.png
 
-# Internal notes & OS clutter
-PROJECT_STATE.md
+# Logs & OS files
 *.log
 .DS_Store
 Thumbs.db

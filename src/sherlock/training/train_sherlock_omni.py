@@ -1,17 +1,10 @@
-"""Stage-2 Unified End-to-End `SherlockOmni` Multi-Modal Forensic Engine Trainer.
+"""Stage-2 Unified End-to-End `SherlockOmni` Multimodal Deepfake Fusion Trainer.
 
-Initializes from:
-  - Stage-0 Visual Specialist (Effort-SVD CLIP-L + High-Freq SRM/FFT, proven zero-shot on WildDeepfake & ScaleDF)
-  - Stage-0 Audio Specialist (WavLM-Large 24-layer + Nes2Net, proven zero-shot on In-The-Wild & DFEval2024)
-  - Stage-1 SSL AV-Sync & Kinematics (self-supervised on 100% real humans)
-
-Adds:
-  - Meta V-JEPA 2 World-Model spatiotemporal embeddings & physical prediction residuals
-  - Cross-Modal Forensic Transformer Fusion
-  - Person-Relative Intro Baseline Contrastive Attention (anti-false-positive armor!)
-  - Optional Screen-Share Telemetry Stream with 60% Modality Dropout
-  - Paired Clean <-> Brutal WebRTC-Laundered Twin Views (Codec-Invariance Consistency Loss)
-  - Automated Hard-Negative Mining round + Post-Hoc Temperature Calibration!
+Initializes from Stage-0 Visual & Audio Specialists and Stage-1 SSL AV-Sync, then trains:
+  - Cross-Modal Forensic Transformer Fusion (Visual + V-JEPA 2 + Audio + Kinematics + AV-Sync)
+  - Person-Relative Baseline Contrastive Attention
+  - Paired Clean <-> WebRTC-Degraded Twin Views (Codec-Invariance Consistency Loss)
+  - Post-Hoc Temperature Calibration
 """
 
 from __future__ import annotations
@@ -33,7 +26,6 @@ import torch.nn.functional as F
 from torch.utils.data import DataLoader, Dataset, WeightedRandomSampler
 from tqdm import tqdm
 
-from sherlock.data.screen_features import synthesize_screen_telemetry_episode
 from sherlock.data.webrtc_channel import augment_audio_webrtc_np, augment_frames_webrtc_np
 from sherlock.eval.metrics import evaluate_full_suite, fit_temperature_scaling
 from sherlock.models.losses import SherlockForensicLoss
@@ -105,18 +97,11 @@ class MultiModalInterviewDataset(Dataset):
         group_label = int(rec.get("group_label", 0))
         loc_labels = np.array(rec.get("loc_labels", [overall_label] * 8), dtype=np.float32)
 
-        # Optional screen-share modality with 60% modality dropout (unless sample is explicitly screen_anomaly)
-        has_screen = (channel_labels[6] > 0.5) or (rng.random() < self.screen_present_prob)
-        if has_screen:
-            screen_feats = synthesize_screen_telemetry_episode(is_cheating=bool(channel_labels[6] > 0.5), num_steps=8, rng=rng)
-            screen_present = 1.0
-        else:
-            screen_feats = np.zeros((8, 16), dtype=np.float32)
-            screen_present = 0.0
+        screen_feats = np.zeros((8, 16), dtype=np.float32)
+        screen_present = 0.0
 
-        ch_mask = np.ones(NUM_THREAT_CHANNELS, dtype=np.float32)
-        if not has_screen:
-            ch_mask[6] = 0.0
+        ch_mask = np.zeros(NUM_THREAT_CHANNELS, dtype=np.float32)
+        ch_mask[:4] = 1.0
 
         # Primary view augmentation (50% mild WebRTC laundering on view 1 during training)
         if self.augment:
@@ -294,7 +279,6 @@ def main() -> None:
     hard_boost_gens = {
         "proxy_cross_speaker": 2.5,
         "virtual_cam_replay_loop": 2.5,
-        "earpiece_whisper_bleed": 2.0,
         "lipsync_mouth_region_splice": 1.8,
         "voice_spoof_ASVspoof5": 1.6,
         "voice_spoof_CodecFake": 1.6,
